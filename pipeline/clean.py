@@ -27,7 +27,12 @@ def normalize_date(s: str) -> str:
     s = s.strip()
     for fmt in ("%Y-%m-%dT%H:%M:%S%z", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"):
         try:
-            return datetime.strptime(s, fmt).astimezone(timezone.utc).isoformat()
+            dt = datetime.strptime(s, fmt)
+            # Naive formats ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d") are UTC, not
+            # machine-local: attach UTC directly rather than shifting via
+            # astimezone (which is off-by-a-day on a UTC+8 host).
+            dt = dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
+            return dt.isoformat()
         except ValueError:
             continue
     try:
@@ -51,7 +56,9 @@ def clean_item(raw: RawItem) -> Document:
     content = strip_html(raw.content)
     title = " ".join((raw.title or "").split())
     published = normalize_date(raw.published_at)
-    lang = raw.lang or detect_lang(f"{title} {content}")
+    # Always re-detect from content: price adapters hardcode lang="en" even
+    # for Chinese SHFE/Mysteel rows, so raw.lang cannot be trusted as an override.
+    lang = detect_lang(f"{title} {content}")
     meta = raw.meta or {}
     return Document(
         id=build_id(raw),
