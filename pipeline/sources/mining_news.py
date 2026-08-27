@@ -29,11 +29,12 @@ class MiningNewsSource(BaseSource):
     source = "mining.com"
 
     def __init__(self, fetcher=None, rss_url=config.MINING_RSS_URL,
-                 since_days=config.SINCE_DAYS, max_items=250):
+                 since_days=config.SINCE_DAYS, max_items=250, clock=None):
         super().__init__(fetcher)
         self.rss_url = rss_url
         self.since_days = since_days
         self.max_items = max_items
+        self._now = clock or (lambda: datetime.now(timezone.utc))
 
     def _fetch_full_text(self, url: str) -> str:
         try:
@@ -50,7 +51,7 @@ class MiningNewsSource(BaseSource):
     def fetch(self) -> list[RawItem]:
         xml = self.fetcher.get(self.rss_url)
         feed = feedparser.parse(xml)
-        cutoff = datetime.now(timezone.utc) - timedelta(days=self.since_days)
+        cutoff = self._now() - timedelta(days=self.since_days)
         items: list[RawItem] = []
         for entry in feed.entries[: self.max_items]:
             title = (entry.get("title") or "").strip()
