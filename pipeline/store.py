@@ -34,13 +34,6 @@ class VectorStore:
         if path:
             self.client = chromadb.PersistentClient(path=str(path))
         else:
-            # chromadb >=1.x keys every non-persistent Client to one process-global
-            # "ephemeral" system (SharedSystemClient), so successive in-memory
-            # clients would share state. Clearing the cache gives each VectorStore()
-            # its own isolated in-memory database (needed for test isolation).
-            from chromadb.api.shared_system_client import SharedSystemClient
-
-            SharedSystemClient.clear_system_cache()
             self.client = chromadb.Client()  # in-memory (tests)
         self.collection = self.client.get_or_create_collection(
             name=collection, metadata={"hnsw:space": "cosine"}, embedding_function=None
