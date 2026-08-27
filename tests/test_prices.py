@@ -28,6 +28,22 @@ def test_lme_parses_prices():
     assert items[0].meta["value"] == 8500.5
 
 
+class _LmeBadRowFetcher:
+    def get_json(self, url, **kwargs):
+        import json
+        return json.loads('{"data": ['
+                          '{"metal": "Copper", "price": 8500.5, "unit": "USD/t", "date": "2026-08-21"},'
+                          '{"metal": "Zinc", "price": "oops", "unit": "USD/t", "date": "2026-08-21"},'
+                          '{"price": 100.0, "unit": "USD/t", "date": "2026-08-21"}'
+                          ']}')
+
+
+def test_lme_skips_malformed_rows():
+    items = LmeSource(fetcher=_LmeBadRowFetcher()).fetch()
+    assert len(items) == 1
+    assert items[0].meta["commodity"] == "copper"
+
+
 def test_shfe_parses_table():
     items = ShfeSource(fetcher=_ShfeFetcher()).fetch()
     assert len(items) == 2

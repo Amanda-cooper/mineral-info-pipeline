@@ -1,12 +1,15 @@
 """FastAPI app exposing POST /query and GET /health."""
 from __future__ import annotations
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
+from pipeline import config
+from pipeline.embed import Embedder
+from pipeline.store import VectorStore
 from serve import rag
-
-app = FastAPI(title="Mineral Info Pipeline")
 
 _store = None
 _embedder = None
@@ -21,6 +24,16 @@ class QueryRequest(BaseModel):
 def init(store, embedder, client):
     global _store, _embedder, _client
     _store, _embedder, _client = store, embedder, client
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Wire store/embedder/client on startup; degrades to retrieval-only without a key.
+    init(VectorStore(path=str(config.CHROMA_DIR)), Embedder(), rag.make_client())
+    yield
+
+
+app = FastAPI(title="Mineral Info Pipeline", lifespan=lifespan)
 
 
 @app.get("/health")

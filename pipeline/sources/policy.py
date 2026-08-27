@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
@@ -39,19 +40,31 @@ def _strip_html(html: str) -> str:
     return BeautifulSoup(html or "", "lxml").get_text(" ", strip=True)
 
 
+def _stale(published: str, cutoff: datetime) -> bool:
+    """True if a parseable `YYYY-MM-DD` date falls before the retention cutoff."""
+    if not published:
+        return False
+    try:
+        return datetime.fromisoformat(published).replace(tzinfo=timezone.utc) < cutoff
+    except ValueError:
+        return False
+
+
 class DisrSource(BaseSource):
     source_type = "policy"
     source = "disr"
 
     def __init__(self, fetcher=None, list_url=config.DISR_LIST_URL,
-                 since_days=config.SINCE_DAYS):
+                 since_days=config.SINCE_DAYS, clock=None):
         super().__init__(fetcher)
         self.list_url = list_url
         self.since_days = since_days
+        self._now = clock or (lambda: datetime.now(timezone.utc))
 
     def fetch(self) -> list[RawItem]:
         html = self.fetcher.get(self.list_url)
         soup = BeautifulSoup(html, "lxml")
+        cutoff = self._now() - timedelta(days=self.since_days)
         items: list[RawItem] = []
         for a in soup.find_all("a", href=True):
             href = a["href"]
@@ -65,6 +78,8 @@ class DisrSource(BaseSource):
             except Exception:
                 detail = text
             published = _extract_date(text)
+            if _stale(published, cutoff):
+                continue
             meta = {
                 "country": "australia",
                 "topic": _classify_topic(f"{text} {detail}"),
@@ -83,14 +98,16 @@ class ChinaRareEarthSource(BaseSource):
     source = "china_rare_earth"
 
     def __init__(self, fetcher=None, list_url=config.CHINA_RE_LIST_URL,
-                 since_days=config.SINCE_DAYS):
+                 since_days=config.SINCE_DAYS, clock=None):
         super().__init__(fetcher)
         self.list_url = list_url
         self.since_days = since_days
+        self._now = clock or (lambda: datetime.now(timezone.utc))
 
     def fetch(self) -> list[RawItem]:
         html = self.fetcher.get(self.list_url)
         soup = BeautifulSoup(html, "lxml")
+        cutoff = self._now() - timedelta(days=self.since_days)
         items: list[RawItem] = []
         for a in soup.find_all("a", href=True):
             text = a.get_text(" ", strip=True)
@@ -101,6 +118,8 @@ class ChinaRareEarthSource(BaseSource):
             sib = a.find_next_sibling("span")
             date_text = sib.get_text(" ", strip=True) if sib else a.parent.get_text(" ", strip=True)
             published = _extract_date(date_text)
+            if _stale(published, cutoff):
+                continue
             meta = {"country": "china", "topic": _classify_topic(text),
                     "effective_date": _extract_date(date_text)}
             items.append(RawItem(

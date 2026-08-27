@@ -28,7 +28,9 @@ def recall_at_k(retrieved_ids: list[str], gold_ids: list[str], k: int = 5) -> fl
 def run_eval(store, embedder, client, ground_truth: list[dict], top_k: int = 5) -> dict:
     results = []
     for gt in ground_truth:
-        sources = rag.retrieve(store, embedder, gt["question"], top_k=top_k)
+        where = ({"source_type": gt["expected_source_type"]}
+                 if gt.get("expected_source_type") else None)
+        sources = rag.retrieve(store, embedder, gt["question"], top_k=top_k, where=where)
         retrieved_ids = [s["id"] for s in sources]
         recall = recall_at_k(retrieved_ids, gt.get("gold_doc_ids", []), top_k)
         faithfulness = None

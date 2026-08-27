@@ -34,10 +34,13 @@ class LmeSource(BaseSource):
             raise ValueError("unexpected LME payload shape")
         items = []
         for row in data:
-            items.append(_price_item(
-                self.source, row["metal"], float(row["price"]), row.get("unit", "USD/t"),
-                row["date"], change=row.get("change"), url=self.url,
-            ))
+            try:
+                items.append(_price_item(
+                    self.source, row["metal"], float(row["price"]), row.get("unit", "USD/t"),
+                    row["date"], change=row.get("change"), url=self.url,
+                ))
+            except (KeyError, ValueError):
+                continue
         return items
 
 
