@@ -97,10 +97,12 @@ class ChinaRareEarthSource(BaseSource):
             if not text or not re.search(r"稀土|出口|储备|政策|公告", text):
                 continue
             url = urljoin(self.list_url, a["href"])
-            # Date from a sibling span; fallback to the anchor's following text.
-            published = _extract_date(a.parent.get_text(" ", strip=True))
+            # Date from the sibling <span> following the anchor.
+            sib = a.find_next_sibling("span")
+            date_text = sib.get_text(" ", strip=True) if sib else a.parent.get_text(" ", strip=True)
+            published = _extract_date(date_text)
             meta = {"country": "china", "topic": _classify_topic(text),
-                    "effective_date": _extract_date(text)}
+                    "effective_date": _extract_date(date_text)}
             items.append(RawItem(
                 source_type=self.source_type, source=self.source, title=text,
                 content=text, published_at=published, url=url, lang="zh", meta=meta,

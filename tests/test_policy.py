@@ -20,6 +20,7 @@ def test_disr_extracts_links_and_topics():
     assert len(items) == 2
     assert items[0].meta["country"] == "australia"
     assert items[1].meta["topic"] == "lithium"
+    assert items[1].meta["effective_date"] == "2026-09-01"
 
 
 def test_china_rare_earth_extracts_zh_items():
@@ -27,3 +28,6 @@ def test_china_rare_earth_extracts_zh_items():
     assert len(items) == 2
     assert all(i.lang == "zh" for i in items)
     assert any("出口" in i.title for i in items)
+    assert items[0].published_at == "2026-08-20"
+    assert items[1].published_at == "2026-08-19"
+    assert items[0].meta["effective_date"] == "2026-08-20"
