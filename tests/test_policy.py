@@ -35,3 +35,10 @@ def test_china_rare_earth_extracts_zh_items():
     assert items[0].published_at == "2026-08-20"
     assert items[1].published_at == "2026-08-19"
     assert items[0].meta["effective_date"] == "2026-08-20"
+
+
+def test_china_rare_earth_drops_stale_items():
+    # Clock 40 days past the fixture dates (2026-08-20/19): both fall outside since_days=30.
+    clock = lambda: datetime(2026, 10, 1, tzinfo=timezone.utc)
+    items = ChinaRareEarthSource(fetcher=_ChinaFetcher(), clock=clock).fetch()
+    assert items == []
