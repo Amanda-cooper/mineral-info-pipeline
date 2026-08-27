@@ -24,6 +24,13 @@
 4. 目标条数是**尽力而为**：新闻源 30 天 200 条可行；政策/价格源受限于公开可得性，
    采多少算多少，`DATA_NOTES.md` 与运行报告如实记录。
 
+### 硬性约束（不可违反）
+
+1. **禁止生成模拟/伪造数据填充条数** —— 任何情况下不得用合成/假数据补足条数。
+2. **ChromaDB 元数据不支持嵌套 dict/list**：`meta` 字段必须 `json.dumps` 序列化为字符串后存入 metadata，读取时 `json.loads` 还原；仅标量字段（str/int/float/bool）才直存。
+3. **content-hash 去重仅对 `news` 源开启**；`policy`、`price` 源关闭 content-hash 去重，仅做主键去重。
+4. **单元测试禁止真实网络请求**：只读 `tests/fixtures/` 本地样本；采集（requests/feedparser）与嵌入（模型下载）在单测中一律 mock/stub。
+
 ## 3. 非目标（Non-goals）
 
 - 不实现登录/验证码自动破解、不绕过付费墙、不做高并发分布式采集。
@@ -120,11 +127,12 @@ mineral-info-pipeline/
 
 - **清洗**：HTML 转纯文本（去 script/style/nav）、空白规范化、`published_at` 统一 ISO8601、
   字段非空校验、`lang` 判定、`meta` 结构化抽取（按源类型）。
-- **去重**（两级）：
-  1. 主键 `id` 去重；
-  2. 跨源近邻去重：`sha256(规范化 content)` 相同则合并。
+- **去重**：
+  - `news` 源：主键 `id` 去重 + content-hash 近邻去重（`sha256(规范化 content)` 相同则合并）。
+  - `policy`、`price` 源：**仅主键 `id` 去重，关闭 content-hash 去重**（政策/价格内容可合法重复，不能合并）。
 - **入库**：`store.py` 封装 ChromaDB collection（`mineral_docs`），
-  `id` 为 Chroma doc id，`content` 做 embedding，其余字段 + `meta` 打平成 metadata。
+  `id` 为 Chroma doc id，`content` 做 embedding，标量字段直存 metadata；
+  **`meta`（dict）`json.dumps` 成字符串后存入 metadata，读取时 `json.loads` 还原**。
   写入前先 `get` 已存在 id，跳过重复（幂等）。
 
 ## 8. serve/ 接口
@@ -168,11 +176,11 @@ mineral-info-pipeline/
 
 ## 10. 测试
 
-- `tests/fixtures/` 放固定 RSS/HTML/JSON 样本（不联网）。
+- `tests/fixtures/` 放固定 RSS/HTML/JSON 样本。
 - `test_sources.py`：adapter 解析逻辑（喂 fixture，断言字段）。
 - `test_clean.py`：HTML 清洗、日期规范化、meta 抽取。
-- `test_dedupe.py`：主键去重、content-hash 近邻去重。
-- 采集/入库用「可注入 fetcher」保证单测不联网。
+- `test_dedupe.py`：主键去重、content-hash 近邻去重（含 news 开/关、policy/price 关闭的断言）。
+- **单测严禁真实网络请求**：所有采集（requests/feedparser）通过「可注入 fetcher」注入 fixture；嵌入调用（模型下载）在单测中 mock/stub，不触发 HuggingFace 下载。
 
 ## 11. 依赖 / 打包
 
