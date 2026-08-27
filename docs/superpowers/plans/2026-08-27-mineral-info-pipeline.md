@@ -82,6 +82,7 @@ data/
 pipeline_report.json
 .idea/
 .vscode/
+.superpowers/
 ```
 
 - [ ] **Step 3: Write `pipeline/models.py`**
@@ -893,6 +894,7 @@ git commit -m "feat: policy adapters for DISR and China Rare Earth Group"
 - Modify: `pipeline/sources/prices.py` (replace stub)
 - Create: `tests/fixtures/lme.json`
 - Create: `tests/fixtures/shfe.html`
+- Create: `tests/fixtures/mysteel.html`
 - Test: `tests/test_prices.py`
 
 **Interfaces:**
@@ -915,6 +917,14 @@ git commit -m "feat: policy adapters for DISR and China Rare Earth Group"
 <tr><th>品种</th><th>结算价</th><th>日期</th></tr>
 <tr><td>碳酸锂</td><td>112000</td><td>2026-08-21</td></tr>
 <tr><td>碳酸锂</td><td>111500</td><td>2026-08-20</td></tr>
+</table></body></html>
+```
+
+`tests/fixtures/mysteel.html`:
+```html
+<html><body><table>
+<tr><th>品种</th><th>价格</th><th>日期</th></tr>
+<tr><td>铁矿石62%</td><td>98.50</td><td>2026-08-21</td></tr>
 </table></body></html>
 ```
 
@@ -1001,26 +1011,36 @@ class MysteelSource(BaseSource):
         self.url = url
 
     def fetch(self) -> list[RawItem]:
-        # Iron ore index; login-walled in production. Raises SourceError when blocked.
+        # Iron ore index; login-walled in production. Raises if no real value/date parseable.
         html = self.fetcher.get(self.url)
         soup = BeautifulSoup(html, "lxml")
-        row = soup.select_one(".price-index, table")
-        if row is None:
-            raise ValueError("Mysteel index element not found (login wall?)")
-        # Best-effort: extract a single current index row from the page text.
-        text = row.get_text(" ", strip=True)
-        return [_price_item(self.source, "iron ore", 0.0, "CNY/t", "", url=self.url)]
+        table = soup.find("table")
+        if table is None:
+            raise ValueError("Mysteel index table not found (login wall?)")
+        items = []
+        for tr in table.find_all("tr")[1:]:
+            cells = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+            if len(cells) < 3:
+                continue
+            name, value, date = cells[0], cells[1], cells[2]
+            try:
+                items.append(_price_item(self.source, name, float(value.replace(",", "")),
+                                         "CNY/t", date, url=self.url))
+            except ValueError:
+                continue
+        if not items:
+            raise ValueError("Mysteel index values not parseable (login wall?)")
+        return items
 ```
 
 - [ ] **Step 3: Write the failing test `tests/test_prices.py`**
 
 ```python
-import pytest
-
-from pipeline.sources.prices import LmeSource, ShfeSource
+from pipeline.sources.prices import LmeSource, MysteelSource, ShfeSource
 
 LME = open("tests/fixtures/lme.json", encoding="utf-8").read()
 SHFE = open("tests/fixtures/shfe.html", encoding="utf-8").read()
+MYSTEEL = open("tests/fixtures/mysteel.html", encoding="utf-8").read()
 
 
 class _LmeFetcher:
@@ -1032,6 +1052,11 @@ class _LmeFetcher:
 class _ShfeFetcher:
     def get(self, url, **kwargs):
         return SHFE
+
+
+class _MysteelFetcher:
+    def get(self, url, **kwargs):
+        return MYSTEEL
 
 
 def test_lme_parses_prices():
@@ -1046,6 +1071,13 @@ def test_shfe_parses_table():
     assert len(items) == 2
     assert items[0].published_at == "2026-08-21"
     assert items[0].meta["commodity"] == "碳酸锂"
+
+
+def test_mysteel_parses_table():
+    items = MysteelSource(fetcher=_MysteelFetcher()).fetch()
+    assert len(items) == 1
+    assert items[0].meta["commodity"] == "铁矿石62%"
+    assert items[0].meta["value"] == 98.5
 ```
 
 - [ ] **Step 4: Run test to verify it fails**
@@ -1056,12 +1088,12 @@ Expected: FAIL (stub `fetch` missing).
 - [ ] **Step 5: Run test to verify it passes**
 
 Run: `python -m pytest tests/test_prices.py -v`
-Expected: 2 passed.
+Expected: 3 passed.
 
 - [ ] **Step 6: Commit**
 
 ```bash
-git add pipeline/sources/prices.py tests/test_prices.py tests/fixtures/lme.json tests/fixtures/shfe.html
+git add pipeline/sources/prices.py tests/test_prices.py tests/fixtures/lme.json tests/fixtures/shfe.html tests/fixtures/mysteel.html
 git commit -m "feat: price adapters for LME, SHFE, and Mysteel"
 ```
 
