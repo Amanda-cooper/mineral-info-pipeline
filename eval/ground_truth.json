@@ -1,0 +1,22 @@
+[
+  {"id": "q01", "question": "近 7 天澳洲锂出口政策有何变化？", "gold_answer": "澳大利亚政府启动锂出口管制审查，拟于 2026 年 9 月生效。", "gold_doc_ids": [], "expected_source_type": "policy"},
+  {"id": "q02", "question": "What is the latest LME copper settlement price?", "gold_answer": "The most recent LME copper price recorded in the store.", "gold_doc_ids": [], "expected_source_type": "price"},
+  {"id": "q03", "question": "中国稀土集团近期发布了哪些政策公告？", "gold_answer": "发布了稀土出口管理公告与储备体系完善政策解读。", "gold_doc_ids": [], "expected_source_type": "policy"},
+  {"id": "q04", "question": "Which companies appear in recent mining news about lithium?", "gold_answer": "Rio Tinto is mentioned in recent lithium production news.", "gold_doc_ids": [], "expected_source_type": "news"},
+  {"id": "q05", "question": "Copper price trend over the last week?", "gold_answer": "Derived from the LME copper records in the store.", "gold_doc_ids": [], "expected_source_type": "price"},
+  {"id": "q06", "question": "What does Australia's Critical Minerals Strategy 2026 cover?", "gold_answer": "Covers critical minerals priorities including rare earths and lithium.", "gold_doc_ids": [], "expected_source_type": "policy"},
+  {"id": "q07", "question": "Latest nickel price on LME?", "gold_answer": "The most recent LME nickel record.", "gold_doc_ids": [], "expected_source_type": "price"},
+  {"id": "q08", "question": "近期上海钢联铁矿石指数如何？", "gold_answer": "铁矿石指数记录见上海钢联价格源。", "gold_doc_ids": [], "expected_source_type": "price"},
+  {"id": "q09", "question": "Any news about zinc supply this month?", "gold_answer": "Zinc-related news from mining.com in the store.", "gold_doc_ids": [], "expected_source_type": "news"},
+  {"id": "q10", "question": "中国稀土出口管理公告的生效日期？", "gold_answer": "公告所载生效日期。", "gold_doc_ids": [], "expected_source_type": "policy"},
+  {"id": "q11", "question": "Which regions are mentioned in lithium news?", "gold_answer": "Australia and China are common regions in lithium news.", "gold_doc_ids": [], "expected_source_type": "news"},
+  {"id": "q12", "question": "SHFE 碳酸锂最近结算价是多少？", "gold_answer": "碳酸锂最近结算价见 SHFE 价格源。", "gold_doc_ids": [], "expected_source_type": "price"},
+  {"id": "q13", "question": "Is there policy news on rare earth stockpiling in China?", "gold_answer": "中国稀土集团发布稀土储备体系政策解读。", "gold_doc_ids": [], "expected_source_type": "policy"},
+  {"id": "q14", "question": "What did Rio Tinto announce recently?", "gold_answer": "Rio Tinto announced lithium output expansion in Australia.", "gold_doc_ids": [], "expected_source_type": "news"},
+  {"id": "q15", "question": "Copper vs nickel recent prices?", "gold_answer": "Both are LME non-ferrous records in the store.", "gold_doc_ids": [], "expected_source_type": "price"},
+  {"id": "q16", "question": "澳洲关键矿产战略涉及哪些矿产？", "gold_answer": "涉及锂、稀土等关键矿产。", "gold_doc_ids": [], "expected_source_type": "policy"},
+  {"id": "q17", "question": "Latest news about China metal demand?", "gold_answer": "News mentioning China demand concerns over copper.", "gold_doc_ids": [], "expected_source_type": "news"},
+  {"id": "q18", "question": "碳酸锂结算价最近两个交易日？", "gold_answer": "两个连续交易日的碳酸锂结算价。", "gold_doc_ids": [], "expected_source_type": "price"},
+  {"id": "q19", "question": "Does DISR mention lithium export controls?", "gold_answer": "Yes, the lithium export review document.", "gold_doc_ids": [], "expected_source_type": "policy"},
+  {"id": "q20", "question": "Summarize recent iron ore market indicators.", "gold_answer": "Mysteel iron ore index record.", "gold_doc_ids": [], "expected_source_type": "price"}
+]
